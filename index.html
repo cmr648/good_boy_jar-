@@ -324,18 +324,20 @@ function renderWho(){
 function renderFeed(){
   $('feed').innerHTML=tx.length?tx.slice(0,100).map(t=>{const k=tokOf(t);const line=t.kind==='spend'?`<b>${esc(nm(t.from))}</b> cashed in for <b>${esc(t.name)}</b>`:t.tokenId==='task'?`<b>${esc(nm(t.to))}</b> finished a task for <b>${esc(t.from===meId?'you':nm(t.from))}</b>: ${esc(t.name)}`:`<b>${esc(nm(t.from))}</b> sent <b>${esc(t.to===meId?'you':nm(t.to))}</b> ${t.qty>1?esc(t.qty)+'× ':''}${esc(k.name)}`;return `<div class="item">${coinSvg(k,22)}<div class="t"><div>${line}</div>${t.note?`<div class="n">${esc(t.note)}</div>`:''}<div class="w">${ago(t.at)}${t.from===meId&&Date.now()-t.at<864e5?` · <button class="undo" data-undo="${esc(t.id)}">${t.kind==='spend'?'Cancel':'Take back'}</button>`:''}</div></div><div class="amt"${t.kind==='spend'?' style="color:var(--mut)"':''}>${t.kind==='spend'?'−':'+'}${(t.value*t.qty).toLocaleString()}</div></div>`}).join(''):'<div class="empty">No points yet. Somebody be good.</div>';
 }
+const otherNm=()=>{const o=Object.keys(members).find(i=>i!==meId);return o?nm(o):'your person'};
 function renderBoard(){
-  const list=Object.values(tasks).sort((a,b)=>((b.doneAt&&b.by===meId)-(a.doneAt&&a.by===meId))||(!!a.claimedBy-!!b.claimedBy)||b.at-a.at);
-  const toConfirm=list.filter(t=>t.doneAt&&t.by===meId).length;
+  const appr=t=>t.doneAt&&t.claimedBy!==meId;
+  const list=Object.values(tasks).sort((a,b)=>(appr(b)-appr(a))||(!!a.claimedBy-!!b.claimedBy)||b.at-a.at);
+  const toConfirm=list.filter(appr).length;
   $('boardCt').hidden=!list.length;$('boardCt').textContent=toConfirm||list.length;$('boardCt').style.background=toConfirm?'#3aa86b':'';$('boardCt').title=toConfirm?toConfirm+' to confirm':''
   if(!list.length){$('pins').innerHTML='<div class="corkEmpty" style="grid-column:1/-1"><b>Board is clear.</b><br>Pin a chore, a favor or a dare and put some points on it.</div>';return}
   $('pins').innerHTML=list.map(t=>{
     const mineP=t.by===meId,mineC=t.claimedBy===meId;
     let st,acts='';
     if(!t.claimedBy){st=mineP?'Posted by you · open':`From ${esc(nm(t.by))} · open`;
-      acts=mineP?`<button class="b3" data-tdel="${esc(t.id)}">Remove</button>`:`<button class="b1" data-claim="${esc(t.id)}">Claim it</button>`}
-    else if(t.doneAt){st=mineC?`Waiting for ${esc(nm(t.by))} to confirm`:`${esc(nm(t.claimedBy))} says it's done`;
-      acts=mineP?`<button class="b2" data-done="${esc(t.id)}">Confirm &amp; pay</button><button class="b3" data-reject="${esc(t.id)}">Not done yet</button>`:''}
+      acts=`<button class="b1" data-claim="${esc(t.id)}">Claim it</button>`+(mineP?`<button class="b3" data-tdel="${esc(t.id)}">Remove</button>`:'')}
+    else if(t.doneAt){st=mineC?`Waiting for ${esc(otherNm())} to approve`:`${esc(nm(t.claimedBy))} says it's done`;
+      acts=!mineC?`<button class="b2" data-done="${esc(t.id)}">Approve &amp; pay</button><button class="b3" data-reject="${esc(t.id)}">Not done yet</button>`:''}
     else{st=mineC?'You claimed this':`${esc(nm(t.claimedBy))} is on it`;
       acts=(mineC?`<button class="b2" data-submit="${esc(t.id)}">I did it!</button><button class="b3" data-unclaim="${esc(t.id)}">Unclaim</button>`:'')+(mineP?`<button class="b3" data-tdel="${esc(t.id)}">Remove</button>`:'')}
     return `<div class="card${t.claimedBy?' claimed':''}${t.doneAt?' review':''}"><div class="ph${t.img?'':' sm'}">${t.img?`<img alt="" src="${esc(t.img)}">`:`<svg viewBox="0 0 24 24">${ICONS.paw}</svg>`}</div><span class="pts">${Number(t.value).toLocaleString()} pts</span><h3>${esc(t.title)}</h3><div class="st">${st}</div><div class="acts">${acts}</div></div>`}).join('');
@@ -449,7 +451,7 @@ $('pins').onclick=async e=>{
     else if(b.dataset.tdel)await db.doc('tasks/'+id).delete();
     else if(b.dataset.done){
       const tid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-      await db.doc('tx/'+tid).set({from:t.by,to:t.claimedBy,tokenId:'task',value:Number(t.value),name:t.title,img:t.img||'',qty:1,note:'',at:Date.now()});
+      await db.doc('tx/'+tid).set({from:meId,to:t.claimedBy,tokenId:'task',value:Number(t.value),name:t.title,img:t.img||'',qty:1,note:'',at:Date.now()});
       await db.doc('tasks/'+id).delete();
       view=t.claimedBy;lastTop=tx.filter(x=>x.to===view)[0]?.id??'';setTab('jar');render();
     }
