@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Good Boy Jar</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ff4f6d">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Good Boy Jar">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, affectionate, a little silly; a couple's private app.
+   IDEA: a real glass tip jar on the kitchen counter, coins piling up.
+   PICTURE: a big glass jar filled with stamped tokens (paw, star, heart, crown).
+   COLOUR and TYPE: warm blush ground, hot coral accent, sea-glass jar; Fredoka for numbers/titles, Nunito body.
+   LAYOUT: phone-first single column: whose jar, big total, jar, Send button, feed. */
+:root{color-scheme:light dark;--bg:light-dark(#fff3ee,#1c1317);--ink:light-dark(#2b1720,#fbe9ee);--card:light-dark(#fff,#2a1c22);--mut:light-dark(#8a6b74,#b9a1a9);--line:light-dark(#f1dbd4,#3b2a31);--acc:#ff4f6d;--acc2:light-dark(#e8365a,#ff6f88);--glass:light-dark(#cdeeed,#2b4547);--glassE:light-dark(#8fcfcc,#4f8586)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,.num{font-family:Fredoka,Nunito,sans-serif;font-weight:600;line-height:1.05;margin:0}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:999px;border:0;background:none}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:480px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px calc(110px + env(safe-area-inset-bottom))}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<clipPath id="cc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
+<clipPath id="jarClip"><path d="M80 62 Q42 74 42 114 L42 282 Q42 312 80 312 L220 312 Q258 312 258 282 L258 114 Q258 74 220 62 Z"/></clipPath>
+</defs></svg>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top h1{font-size:30px;letter-spacing:-.01em}
+.me{font-size:14px;color:var(--mut);text-align:right}
+.who{display:flex;gap:8px;overflow-x:auto;margin:16px 0 4px;padding:2px}
+.who button{flex:none;padding:0 16px;background:var(--card);border:2px solid var(--line);font-weight:800;font-size:15px}
+.who button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.hero{text-align:center;margin-top:12px}
+.total{font-size:clamp(52px,16vw,72px);color:var(--acc2)}
+.total small{font-size:22px;color:var(--mut);margin-left:4px}
+.sub{color:var(--mut);font-size:15px;margin-top:2px}
+#jar{display:block;width:100%;max-width:340px;height:auto;margin:6px auto 0}
+.drop{animation:drop .9s cubic-bezier(.25,1.35,.55,1) both}
+@keyframes drop{from{transform:translateY(-330px) rotate(-40deg)}}
+.mix{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;font-size:14px;color:var(--mut);margin-top:6px}
+.mix b{color:var(--ink)}
+.status{background:var(--card);border:2px dashed var(--line);border-radius:16px;padding:12px 14px;margin:14px 0;font-size:15px}
+.status:empty{display:none}
+</style>
+<style>
+.codeChip{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;padding:4px 0 4px 10px;border-radius:12px}
+.codeChip b{font:600 15px Fredoka,sans-serif;letter-spacing:.08em;background:var(--card);border:2px solid var(--line);border-radius:99px;padding:2px 10px;margin-top:2px}
+#lobby{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:none}
+#lobby.on{display:block}
+.lb{max-width:420px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 22px 40px;text-align:center}
+.lb h1{font-size:40px;margin-top:6px}
+.lb .tag{color:var(--mut);margin:8px 0 22px}
+.lb svg.logo{width:150px;height:170px}
+.lb .go{margin-top:12px}
+.lb .alt{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.lb input{text-align:center;font-size:20px}
+.lb #codeIn{text-transform:uppercase;letter-spacing:.2em;font:600 26px Fredoka,sans-serif}
+.lb .lbl{text-align:left}
+.lb .back{color:var(--mut);text-decoration:underline;margin-top:10px}
+.whoList{display:flex;flex-direction:column;gap:8px}
+.whoList button{background:var(--card);border:2px solid var(--line);font-weight:800;font-size:17px;border-radius:16px;min-height:52px}
+.bigCode{font:700 44px Fredoka,sans-serif;letter-spacing:.14em;color:var(--acc2);text-align:center;margin:6px 0}
+</style>
+<div id="lobby" class="on"><div class="lb">
+  <svg class="logo" viewBox="0 0 300 330" aria-hidden="true"><path d="M80 62 Q42 74 42 114 L42 282 Q42 312 80 312 L220 312 Q258 312 258 282 L258 114 Q258 74 220 62 Z" fill="var(--glass)" stroke="var(--glassE)" stroke-width="5"/><rect x="66" y="10" width="168" height="40" rx="12" fill="var(--acc)"/><circle cx="110" cy="270" r="26" fill="#f0a92c"/><circle cx="170" cy="272" r="26" fill="#e2416a"/><circle cx="140" cy="228" r="26" fill="#7f93ad"/><circle cx="200" cy="226" r="24" fill="#c9844a"/></svg>
+  <h1>Good Boy Jar</h1>
+  <div id="lbStart">
+    <p class="tag">A shared jar for the two of you. Earn points, pin tasks, cash in rewards.</p>
+    <button class="go" id="lbNew">Start a new jar</button>
+    <button class="go alt" id="lbJoin">I have a code</button>
+  </div>
+  <div id="lbName" hidden>
+    <div class="lbl">What should we call you?</div>
+    <input type="text" id="nameIn" maxlength="24" placeholder="Your name" autocomplete="given-name">
+    <button class="go" id="lbMake" disabled>Create my jar</button>
+    <button class="back" data-lb="lbStart">Back</button>
+  </div>
+  <div id="lbCode" hidden>
+    <div class="lbl">Jar code</div>
+    <input type="text" id="codeIn" maxlength="8" placeholder="ABC123" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    <button class="go" id="lbFind" disabled>Find jar</button>
+    <button class="back" data-lb="lbStart">Back</button>
+  </div>
+  <div id="lbWho" hidden>
+    <div class="lbl">Who are you?</div>
+    <div class="whoList" id="whoList"></div>
+    <div class="lbl">New here?</div>
+    <input type="text" id="name2In" maxlength="24" placeholder="Your name" autocomplete="given-name">
+    <button class="go" id="lbJoinGo" disabled>Join this jar</button>
+    <button class="back" data-lb="lbCode">Back</button>
+  </div>
+  <div class="err" id="lbErr"></div>
+</div></div>
+<div class="wrap">
+  <header class="top"><h1>Good Boy Jar</h1><button class="codeChip" id="codeChip" hidden><span class="me" id="meLbl"></span><b id="codeLbl"></b></button></header>
+  <div class="status" id="status">Opening your jar…</div>
+<style>
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--card);border:2px solid var(--line);border-radius:999px;padding:4px;margin-top:14px}
+.tabs button{white-space:nowrap;padding:0 4px;font:600 16px Fredoka,sans-serif;min-height:42px}
+.tabs button[aria-selected=true]{background:var(--acc);color:#fff}
+.tabs .ct{display:inline-block;min-width:22px;padding:0 6px;margin-left:6px;border-radius:99px;background:rgba(0,0,0,.12);font-size:13px;line-height:20px}
+[hidden]{display:none!important}
+</style>
+  <div class="tabs" role="tablist"><button role="tab" id="tabJar" aria-selected="true">Jar</button><button role="tab" id="tabBoard" aria-selected="false">Board<span class="ct" id="boardCt" hidden></span></button><button role="tab" id="tabCounter" aria-selected="false">Counter</button></div>
+  <div id="pJar">
+  <nav class="who" id="who" aria-label="Whose jar"></nav>
+  <section class="hero" aria-live="polite">
+    <div class="num total" id="total">0<small>pts</small></div>
+    <div class="sub" id="sub">&nbsp;</div>
+    <svg id="jar" viewBox="0 0 300 330" role="img" aria-label="Points jar"></svg>
+    <div class="mix" id="mix"></div>
+  </section>
+
+<style>
+.feed h2{font-size:22px;margin:30px 0 8px}
+.item{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line)}
+.item svg{flex:none;width:44px;height:44px}
+.item .t{flex:1;font-size:15px}
+.item .n{margin-top:2px;font-size:16px}
+.item .w{color:var(--mut);font-size:13px;margin-top:2px}
+.item .amt{font-family:Fredoka,sans-serif;font-weight:600;color:var(--acc2);white-space:nowrap;font-size:18px}
+.undo{min-height:32px;padding:0 10px;font-size:13px;color:var(--mut);text-decoration:underline}
+.empty{color:var(--mut);padding:18px 0;text-align:center}
+.fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom));width:min(448px,calc(100% - 32px));min-height:58px;background:var(--acc);color:#fff;font:600 20px Fredoka,sans-serif;box-shadow:0 10px 28px -8px rgba(232,54,90,.6);z-index:5}
+.fab:disabled{opacity:.5}
+</style>
+  <section class="feed"><h2>Activity</h2><div id="feed"><div class="empty">No points yet. Somebody be good.</div></div></section>
+  </div>
+<style>
+.cork{margin-top:16px;padding:18px 12px 22px;border-radius:20px;background:light-dark(#c9976a,#6b4a33) radial-gradient(rgba(0,0,0,.13) 1.2px,transparent 1.6px) 0 0/9px 9px;box-shadow:inset 0 0 0 8px light-dark(#a8764b,#4e3423),inset 0 4px 14px rgba(0,0,0,.25);min-height:360px}
+.pins{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px;padding:6px}
+.card{position:relative;background:#fffdf6;color:#2b1720;border-radius:6px;padding:10px 10px 12px;box-shadow:0 8px 14px -6px rgba(40,15,10,.5)}
+.card:nth-child(3n+1){transform:rotate(-2deg)}.card:nth-child(3n+2){transform:rotate(1.5deg)}.card:nth-child(3n){transform:rotate(-.6deg)}
+.card::before{content:"";position:absolute;top:-8px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8fa2,#e2416a 60%,#a51f43);box-shadow:0 3px 4px rgba(0,0,0,.35)}
+.card .ph{aspect-ratio:1;width:100%;border-radius:4px;background:#f1e6d6;display:grid;place-items:center;overflow:hidden}
+.card .ph img{width:100%;height:100%;object-fit:cover;display:block}
+.card .ph svg{width:46%;fill:#d8c3a8}.card .ph.sm{aspect-ratio:2/1}.card .ph.sm svg{width:28%}
+.card h3{font:600 17px/1.15 Fredoka,sans-serif;margin:8px 0 4px;overflow-wrap:anywhere}
+.card .pts{position:absolute;top:2px;right:2px;background:var(--acc);color:#fff;font:700 15px Fredoka,sans-serif;padding:3px 10px;border-radius:99px;transform:rotate(6deg);white-space:nowrap}
+.card .st{font-size:13px;color:#8a6b74;min-height:18px}
+.card .acts{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.card .acts button{min-height:40px;font-weight:800;font-size:14px;border-radius:12px}
+.b1{background:#2b1720;color:#fff}.b2{background:#ff4f6d;color:#fff}.b3{color:#8a6b74;text-decoration:underline;min-height:32px!important}
+.card.claimed{background:#fff6d8}.card.review{background:#e6f7ec;outline:3px dashed #3aa86b;outline-offset:-6px}
+.corkEmpty{background:#fffdf6;color:#2b1720;max-width:260px;margin:50px auto;padding:18px;text-align:center;border-radius:6px;transform:rotate(-1.5deg);box-shadow:0 8px 14px -6px rgba(40,15,10,.5)}
+@media(max-width:340px){.pins{grid-template-columns:1fr}}
+</style>
+<style>
+.booth{margin-top:16px;border-radius:20px;overflow:hidden;background:var(--card);border:2px solid var(--line)}
+.awn{height:34px;background:repeating-linear-gradient(90deg,var(--acc) 0 34px,#fff 34px 68px);-webkit-mask:radial-gradient(17px at 17px 100%,transparent 98%,#000) 0 0/34px 100%;mask:radial-gradient(17px at 17px 100%,transparent 98%,#000) 0 0/34px 100%;border-bottom:0}
+.bal{display:flex;justify-content:space-between;align-items:baseline;padding:14px 16px 4px}
+.bal .num{font-size:30px;color:var(--acc2)}
+.tix{display:flex;flex-direction:column;gap:12px;padding:12px 14px 18px}
+.tk{display:grid;grid-template-columns:92px minmax(0,1fr);background:#ffd166;color:#2b1720;border-radius:10px;position:relative;-webkit-mask:radial-gradient(9px at 92px 0,transparent 98%,#000) top/100% 51% no-repeat,radial-gradient(9px at 92px 100%,transparent 98%,#000) bottom/100% 51% no-repeat;mask:radial-gradient(9px at 92px 0,transparent 98%,#000) top/100% 51% no-repeat,radial-gradient(9px at 92px 100%,transparent 98%,#000) bottom/100% 51% no-repeat}
+.tk:nth-child(3n+2){background:#9fe0d2}.tk:nth-child(3n){background:#ffb3c1}
+.tk .stub{border-right:2px dashed rgba(43,23,32,.35);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 4px;text-align:center}
+.tk .stub b{font:700 28px/1 Fredoka,sans-serif}.tk .stub span{font-size:12px;font-weight:800;letter-spacing:.02em}
+.tk .bd{padding:12px 14px}
+.tk h3{font:600 18px/1.15 Fredoka,sans-serif;margin:0 0 2px;overflow-wrap:anywhere}
+.tk .by{font-size:13px;opacity:.75}
+.tk .ra{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.tk .ra button{min-height:38px;padding:0 14px;border-radius:99px;font-weight:800;font-size:14px;background:#2b1720;color:#fff}
+.tk .ra button.arm{background:var(--acc)}
+.tk .ra button:disabled{background:rgba(43,23,32,.25);color:#2b1720}
+.tk .ra .lk{background:none;color:#2b1720;text-decoration:underline;padding:0 6px}
+.alertBox{text-align:center}
+.alertBox svg{width:120px;height:120px;margin:6px auto 4px;display:block}
+.alertBox .num{font-size:34px;color:var(--acc2);margin:6px 0}
+</style>
+  <div id="pCounter" hidden><div class="booth"><div class="awn"></div><div class="bal"><span>You can spend</span><span class="num" id="myBal">0 pts</span></div><div class="tix" id="tix"></div></div></div>
+  <div id="pBoard" hidden><div class="cork"><div class="pins" id="pins"></div></div></div>
+</div>
+<button class="fab" id="sendBtn" disabled>Send good boy points</button>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(20,8,12,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+.ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px calc(20px + env(safe-area-inset-bottom));animation:up .28s ease-out}
+@keyframes up{from{transform:translateY(40%)}}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sh h2{font-size:24px}
+.x{width:44px;font-size:26px;color:var(--mut)}
+.lbl{font-weight:800;font-size:14px;margin:16px 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:0 16px;background:var(--card);border:2px solid var(--line);font-weight:800}
+.chips button[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.tok{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 4px;border-radius:18px;background:var(--card);border:2px solid var(--line);font-size:13px;font-weight:700;text-align:center;line-height:1.2}
+.tok svg{width:54px;height:54px}
+.tok[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 30%,transparent)}
+.tok.add{border-style:dashed;color:var(--mut);justify-content:center}
+.tok.add span{font:600 30px Fredoka,sans-serif;line-height:1}
+.row{display:flex;gap:12px;align-items:center}
+.step{display:flex;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:999px}
+.step button{width:48px;font-size:24px;font-weight:800}
+.step output{width:36px;text-align:center;font-weight:800;font-size:18px}
+input[type=text],input[type=number]{width:100%;min-height:48px;font-size:16px;padding:10px 14px;border-radius:14px;border:2px solid var(--line);background:var(--card)}
+.go{width:100%;min-height:56px;margin-top:20px;background:var(--acc);color:#fff;font:600 19px Fredoka,sans-serif}
+.go:disabled{opacity:.45}
+.hint{color:var(--mut);font-size:14px}
+.err{color:var(--acc2);font-size:14px;min-height:20px;margin-top:8px}
+</style>
+<div class="ov" id="ovSend" role="dialog" aria-modal="true" aria-labelledby="sendT"><div class="sheet">
+  <div class="sh"><h2 id="sendT">Send points</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="lbl">To</div><div class="chips" id="toChips"></div>
+  <div class="lbl">Token</div><div class="grid" id="tokGrid"></div>
+  <div id="customRow" hidden><div class="lbl">Amount</div><input type="number" id="custAmt" inputmode="numeric" min="1" max="100000" placeholder="Any number, like 37"></div>
+  <div id="qtyRow">  <div class="lbl">How many</div>
+  <div class="row"><div class="step"><button id="qm" aria-label="Fewer">−</button><output id="qty">1</output><button id="qp" aria-label="More">+</button></div><div class="num" id="sendSum" style="font-size:28px;color:var(--acc2)"></div></div></div>
+  <div class="lbl">For</div><input type="text" id="note" maxlength="140" placeholder="Took out the trash without being asked">
+  <button class="go" id="doSend" disabled>Send</button><div class="err" id="sendErr"></div>
+</div></div>
+<div class="ov" id="ovTask" role="dialog" aria-modal="true" aria-labelledby="taskT"><div class="sheet">
+  <div class="sh"><h2 id="taskT">Pin a task</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="lbl">Task</div><input type="text" id="taskName" maxlength="60" placeholder="Fold the laundry mountain">
+  <div class="lbl">Worth</div><div class="chips" id="taskChips"></div>
+  <input type="number" id="taskVal" inputmode="numeric" min="1" max="100000" placeholder="Or type any amount" style="margin-top:10px">
+  <button class="go" id="doTask" disabled>Pin it to the board</button><div class="err" id="taskErr"></div>
+</div></div>
+
+<div class="ov" id="ovReward" role="dialog" aria-modal="true" aria-labelledby="rwT"><div class="sheet">
+  <div class="sh"><h2 id="rwT">Post a reward</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <div class="lbl">Reward</div><input type="text" id="rwName" maxlength="60" placeholder="Back rub, 20 minutes">
+  <div class="lbl">Price (points)</div><input type="number" id="rwPrice" inputmode="numeric" min="1" max="100000" placeholder="100">
+  <label class="row" style="margin-top:14px;font-weight:700"><input type="checkbox" id="rwOnce" style="width:22px;height:22px"> One-time only (remove after it's claimed)</label>
+  <button class="go" id="doReward" disabled>Put it on the counter</button><div class="err" id="rwErr"></div>
+</div></div>
+
+<div class="ov" id="ovAlert" role="alertdialog" aria-modal="true" aria-labelledby="alT"><div class="sheet alertBox">
+  <h2 id="alT">Ticket cashed in!</h2>
+  <div id="alBody"></div>
+  <button class="go" id="alOk">Got it</button>
+</div></div>
+
+<div class="ov" id="ovSet" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="sheet">
+  <div class="sh"><h2 id="setT">Your jar</h2><button class="x" data-close aria-label="Close">×</button></div>
+  <p class="hint" style="text-align:center;margin:0">Jar code</p>
+  <div class="bigCode" id="setCode"></div>
+  <button class="go" id="shareBtn" style="margin-top:6px">Invite with a link</button>
+  <p class="hint" id="shareHint" style="text-align:center"></p>
+  <div class="lbl">Your name</div><input type="text" id="renameIn" maxlength="24">
+  <button class="go alt" id="renameGo" style="background:var(--card);color:var(--ink);border:2px solid var(--line)">Save name</button>
+  <button class="back" id="leaveBtn" style="display:block;margin:16px auto 0;color:var(--mut);text-decoration:underline">Switch to a different jar</button>
+</div></div>
+
+<script src="config.js"></script>
+<script>
+{
+const PRESETS=[
+ {id:'p5',value:5,name:'Pup',color:'#c9844a',icon:'paw'},
+ {id:'p10',value:10,name:'Star',color:'#7f93ad',icon:'star'},
+ {id:'p20',value:20,name:'Heart',color:'#f0a92c',icon:'heart'},
+ {id:'p50',value:50,name:'Crown',color:'#e2416a',icon:'crown'}];
+const ICONS={
+ star:'<path d="M12 2l3 6.5 7 .8-5.2 4.8 1.4 7L12 17.6 5.8 21l1.4-7L2 9.3l7-.8z"/>',
+ heart:'<path d="M12 21s-8.5-5.3-8.5-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.5 2.8C20.5 15.7 12 21 12 21z"/>',
+ crown:'<path d="M3 19h18l-1.2-11-4.8 4.2L12 4 9 12.2 4.2 8z"/>',
+ ticket:'<path d="M2 7h20v3.2a2 2 0 0 0 0 3.6V17H2v-3.2a2 2 0 0 0 0-3.6z"/>',
+ gem:'<path d="M6 3h12l4 6-10 12L2 9z"/>',
+ paw:'<ellipse cx="12" cy="16" rx="5.5" ry="4.5"/><circle cx="5" cy="10" r="2.3"/><circle cx="9.3" cy="6" r="2.3"/><circle cx="14.7" cy="6" r="2.3"/><circle cx="19" cy="10" r="2.3"/>'};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let db=null,user=null,meId=null,members={},tx=[],custom={},tasks={},rewards={},tab='jar',names={},view=null,lastTop=null,ready={m:0,t:0,k:0};
+const sel={to:null,tok:null,qty:1};
+
+const CUSTOM={id:'custom',name:'Custom',color:'#2f9e8f',icon:'gem'};
+const tokOf=t=>t.kind==='spend'?{id:'ticket',name:t.name,value:t.value,color:'#7a5cd6',icon:'ticket'}:t.tokenId==='custom'?{...CUSTOM,value:t.value}:PRESETS.find(p=>p.id===t.tokenId)||custom[t.tokenId]||{id:t.tokenId,value:t.value,name:t.name||'Token',color:'#b07a8a',icon:'heart',img:t.img};
+function coin(tok,r){
+  if(tok.img){return `<image href="${esc(tok.img)}" x="${-r}" y="${-r}" width="${2*r}" height="${2*r}" clip-path="url(#cc)" preserveAspectRatio="xMidYMid slice"/><circle r="${r-1.5}" fill="none" stroke="#fff" stroke-width="3"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.18)"/><rect x="${-r*.62}" y="${r*.3}" width="${r*1.24}" height="${r*.62}" rx="${r*.31}" fill="#ff4f6d"/><text y="${r*.75}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${r*.5}" fill="#fff">${esc(tok.value)}</text>`}
+  const s=r/24;
+  return `<circle r="${r}" fill="${tok.color}"/><circle r="${r}" fill="none" stroke="rgba(0,0,0,.2)"/><circle r="${r*.8}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${Math.max(1,r*.07)}"/><g fill="#fff" fill-opacity=".95" transform="translate(${-6*s},${-r*.72}) scale(${s*.5})">${ICONS[tok.icon]}</g><text y="${r*.42}" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="${r*.72*Math.min(1,3/String(tok.value).length)}" fill="#fff">${esc(tok.value)}</text>`;
+}
+const coinSvg=(tok,r=27)=>`<svg viewBox="${-r-1} ${-r-1} ${2*r+2} ${2*r+2}" aria-hidden="true">${coin(tok,r)}</svg>`;
+const nm=id=>id===meId?'You':(names[id]||'Your person');
+const ago=t=>{const d=(Date.now()-t)/1e3;if(d<60)return'just now';if(d<3600)return Math.floor(d/60)+'m ago';if(d<86400)return Math.floor(d/3600)+'h ago';if(d<604800)return Math.floor(d/86400)+'d ago';return new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const status=m=>{$('status').textContent=m||''};
+
+function bal(id){return tx.reduce((a,t)=>t.kind==='spend'?(t.from===id?a-t.value:a):(t.to===id?a+t.value*t.qty:a),0)}
+function renderJar(){
+  const hist=tx.filter(t=>t.kind==='spend'?t.from===view:t.to===view).slice().reverse(),mine=hist.filter(t=>t.kind!=='spend');
+  const total=bal(view);
+  $('total').innerHTML=`${total.toLocaleString()}<small>pts</small>`;
+  $('sub').textContent=view?(view===meId?'in your jar':`in ${nm(view)}'s jar`):' ';
+  const coins=[];hist.forEach(t=>{if(t.kind==='spend'){let left=t.value;while(left>0&&coins.length)left-=coins.pop().v}else for(let i=0;i<Math.min(t.qty,12);i++)coins.push({t,v:t.value*t.qty/Math.min(t.qty,12)})});
+  const show=coins.slice(-32),R=22,top=mine.length?mine[mine.length-1].id:null,fresh=lastTop!==null&&top!==lastTop;
+  let g='';show.forEach((c,i)=>{
+    let row=0,k=i;while(k>=(row%2?4:5)){k-=row%2?4:5;row++}
+    const x=62+k*44+(row%2?22:0)+((i*37)%7-3),y=290-row*34+((i*13)%5-2),rot=(i*53)%40-20;
+    const anim=fresh&&i===show.length-1?' class="drop"':'';
+    g+=`<g transform="translate(${x},${y}) rotate(${rot})"><g${anim}>${coin(tokOf(c.t),R)}</g></g>`});
+  lastTop=top;
+  $('jar').innerHTML=`<ellipse cx="150" cy="320" rx="112" ry="9" fill="rgba(60,20,30,.15)"/>
+  <path d="M80 62 Q42 74 42 114 L42 282 Q42 312 80 312 L220 312 Q258 312 258 282 L258 114 Q258 74 220 62 Z" fill="var(--glass)" fill-opacity=".55"/>
+  <g clip-path="url(#jarClip)">${g}</g>
+  <path d="M80 62 Q42 74 42 114 L42 282 Q42 312 80 312 L220 312 Q258 312 258 282 L258 114 Q258 74 220 62 Z" fill="none" stroke="var(--glassE)" stroke-width="4"/>
+  <path d="M60 122 Q58 104 74 94" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="7" stroke-linecap="round"/><path d="M58 140 L58 250" stroke="#fff" stroke-opacity=".45" stroke-width="7" stroke-linecap="round"/>
+  <rect x="78" y="44" width="144" height="22" rx="6" fill="var(--glass)" stroke="var(--glassE)" stroke-width="4"/>
+  <rect x="66" y="10" width="168" height="38" rx="12" fill="var(--acc)"/><rect x="66" y="36" width="168" height="12" rx="4" fill="#000" fill-opacity=".12"/>
+  ${[90,120,150,180,210].map(x=>`<line x1="${x}" y1="14" x2="${x}" y2="34" stroke="#fff" stroke-opacity=".25" stroke-width="3"/>`).join('')}
+  ${coins.length>32?`<text x="150" y="300" text-anchor="middle" font-family="Fredoka" font-weight="600" font-size="13" fill="var(--ink)" fill-opacity=".6">+${coins.length-32} more in here</text>`:''}`;
+  const mix={};coins.forEach(c=>{const k=tokOf(c.t);mix[k.id]=mix[k.id]||{k,n:0};mix[k.id].n++});
+  $('mix').innerHTML=Object.values(mix).sort((a,b)=>b.k.value-a.k.value).map(m=>`<span><b>${m.n}×</b> ${esc(m.k.name)}${m.k.id==='custom'?'':` (${esc(m.k.value)})`}</span>`).join('');
+}
+function renderWho(){
+  const ids=[meId,...Object.keys(members).filter(i=>i!==meId)];
+  if(!ids.includes(view))view=meId;
+  $('who').innerHTML=ids.map(i=>`<button data-v="${esc(i)}" aria-pressed="${i===view}">${i===meId?'My jar':esc(nm(i))+"'s jar"}</button>`).join('');
+}
+function renderFeed(){
+  $('feed').innerHTML=tx.length?tx.slice(0,100).map(t=>{const k=tokOf(t);const line=t.kind==='spend'?`<b>${esc(nm(t.from))}</b> cashed in for <b>${esc(t.name)}</b>`:t.tokenId==='task'?`<b>${esc(nm(t.to))}</b> finished a task for <b>${esc(t.from===meId?'you':nm(t.from))}</b>: ${esc(t.name)}`:`<b>${esc(nm(t.from))}</b> sent <b>${esc(t.to===meId?'you':nm(t.to))}</b> ${t.qty>1?esc(t.qty)+'× ':''}${esc(k.name)}`;return `<div class="item">${coinSvg(k,22)}<div class="t"><div>${line}</div>${t.note?`<div class="n">${esc(t.note)}</div>`:''}<div class="w">${ago(t.at)}${t.from===meId&&Date.now()-t.at<864e5?` · <button class="undo" data-undo="${esc(t.id)}">${t.kind==='spend'?'Cancel':'Take back'}</button>`:''}</div></div><div class="amt"${t.kind==='spend'?' style="color:var(--mut)"':''}>${t.kind==='spend'?'−':'+'}${(t.value*t.qty).toLocaleString()}</div></div>`}).join(''):'<div class="empty">No points yet. Somebody be good.</div>';
+}
+function renderBoard(){
+  const list=Object.values(tasks).sort((a,b)=>((b.doneAt&&b.by===meId)-(a.doneAt&&a.by===meId))||(!!a.claimedBy-!!b.claimedBy)||b.at-a.at);
+  const toConfirm=list.filter(t=>t.doneAt&&t.by===meId).length;
+  $('boardCt').hidden=!list.length;$('boardCt').textContent=toConfirm||list.length;$('boardCt').style.background=toConfirm?'#3aa86b':'';$('boardCt').title=toConfirm?toConfirm+' to confirm':''
+  if(!list.length){$('pins').innerHTML='<div class="corkEmpty" style="grid-column:1/-1"><b>Board is clear.</b><br>Pin a chore, a favor or a dare and put some points on it.</div>';return}
+  $('pins').innerHTML=list.map(t=>{
+    const mineP=t.by===meId,mineC=t.claimedBy===meId;
+    let st,acts='';
+    if(!t.claimedBy){st=mineP?'Posted by you · open':`From ${esc(nm(t.by))} · open`;
+      acts=mineP?`<button class="b3" data-tdel="${esc(t.id)}">Remove</button>`:`<button class="b1" data-claim="${esc(t.id)}">Claim it</button>`}
+    else if(t.doneAt){st=mineC?`Waiting for ${esc(nm(t.by))} to confirm`:`${esc(nm(t.claimedBy))} says it's done`;
+      acts=mineP?`<button class="b2" data-done="${esc(t.id)}">Confirm &amp; pay</button><button class="b3" data-reject="${esc(t.id)}">Not done yet</button>`:''}
+    else{st=mineC?'You claimed this':`${esc(nm(t.claimedBy))} is on it`;
+      acts=(mineC?`<button class="b2" data-submit="${esc(t.id)}">I did it!</button><button class="b3" data-unclaim="${esc(t.id)}">Unclaim</button>`:'')+(mineP?`<button class="b3" data-tdel="${esc(t.id)}">Remove</button>`:'')}
+    return `<div class="card${t.claimedBy?' claimed':''}${t.doneAt?' review':''}"><div class="ph${t.img?'':' sm'}">${t.img?`<img alt="" src="${esc(t.img)}">`:`<svg viewBox="0 0 24 24">${ICONS.paw}</svg>`}</div><span class="pts">${Number(t.value).toLocaleString()} pts</span><h3>${esc(t.title)}</h3><div class="st">${st}</div><div class="acts">${acts}</div></div>`}).join('');
+}
+function setTab(t){tab=t;[['jar','Jar'],['board','Board'],['counter','Counter']].forEach(([k,n])=>{$('tab'+n).setAttribute('aria-selected',t===k);$('p'+n).hidden=t!==k});$('sendBtn').textContent={jar:'Send good boy points',board:'Pin a task',counter:'Post a reward'}[t]}
+$('tabJar').onclick=()=>setTab('jar');$('tabBoard').onclick=()=>setTab('board');$('tabCounter').onclick=()=>setTab('counter');
+function render(){if(!meId)return;renderWho();renderJar();renderFeed();renderBoard();renderCounter();checkAlerts();
+  const others=Object.keys(members).filter(i=>i!==meId);
+  $('sendBtn').disabled=false;
+  if(ready.m&&!others.length)status('Your jar is ready! Tap your jar code at the top to invite your person. Once they join, you can send each other points.');
+  else if(ready.m)status('');
+}
+async function resolveNames(){
+  const ids=[...new Set([...Object.keys(members),...tx.map(t=>t.from),...tx.map(t=>t.to)])];
+  try{const ps=await user.profiles(ids);ids.forEach(i=>{if(ps[i])names[i]=ps[i].name||''});
+    $('meLbl').textContent=names[meId]?'Hi, '+names[meId].split(' ')[0]:''}catch(e){}
+  render();
+}
+
+function openSheet(id){$(id).classList.add('on')}
+function closeAll(){document.querySelectorAll('.ov').forEach(o=>o.classList.remove('on'))}
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(o.id!=='ovAlert'&&(e.target===o||e.target.hasAttribute('data-close')))o.classList.remove('on')}));
+function curTok(){if(sel.tok!=='custom')return PRESETS.find(t=>t.id===sel.tok);const v=Number($('custAmt').value);return Number.isInteger(v)&&v>=1&&v<=100000?{...CUSTOM,value:v}:null}
+function renderSend(){
+  const others=Object.keys(members).filter(i=>i!==meId);
+  if(!others.includes(sel.to))sel.to=others.length===1?others[0]:(view!==meId&&others.includes(view)?view:null);
+  $('toChips').innerHTML=others.length?others.map(i=>`<button data-to="${esc(i)}" aria-pressed="${i===sel.to}">${esc(nm(i))}</button>`).join(''):'<div class="hint">Nobody else has joined yet. Tap your jar code at the top to invite them.</div>';
+  if(sel.tok!=='custom'&&!PRESETS.find(t=>t.id===sel.tok))sel.tok='p10';
+  $('tokGrid').innerHTML=PRESETS.map(t=>`<button class="tok" data-tok="${esc(t.id)}" aria-pressed="${t.id===sel.tok}">${coinSvg(t)}<span>${esc(t.name)}<br>${esc(t.value)} pts</span></button>`).join('')+`<button class="tok" data-tok="custom" aria-pressed="${sel.tok==='custom'}">${coinSvg({...CUSTOM,value:'?'})}<span>Custom<br>any amount</span></button>`;
+  const isC=sel.tok==='custom';$('customRow').hidden=!isC;$('qtyRow').hidden=isC;if(isC)sel.qty=1;
+  const tk=curTok();
+  $('qty').textContent=sel.qty;$('sendSum').textContent=tk?'+'+(tk.value*sel.qty).toLocaleString():'';
+  $('doSend').disabled=!(sel.to&&tk);
+  $('doSend').textContent=sel.to&&tk?`Send ${(tk.value*sel.qty).toLocaleString()} pts to ${nm(sel.to)}`:'Send';
+}
+$('sendBtn').onclick=()=>{if(tab==='board'){openTask();return}if(tab==='counter'){openReward();return}sel.qty=1;$('custAmt').value='';$('note').value='';$('sendErr').textContent='';renderSend();openSheet('ovSend')};
+$('toChips').onclick=e=>{const b=e.target.closest('[data-to]');if(b){sel.to=b.dataset.to;renderSend()}};
+$('tokGrid').onclick=e=>{const b=e.target.closest('[data-tok]');if(b){sel.tok=b.dataset.tok;renderSend();if(sel.tok==='custom')$('custAmt').focus()}};
+$('custAmt').addEventListener('input',renderSend);
+$('qm').onclick=()=>{sel.qty=Math.max(1,sel.qty-1);renderSend()};
+$('qp').onclick=()=>{sel.qty=Math.min(99,sel.qty+1);renderSend()};
+$('doSend').onclick=async()=>{
+  const tk=curTok();if(!tk||!sel.to)return;
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  $('doSend').disabled=true;$('sendErr').textContent='';
+  try{await db.doc('tx/'+id).set({from:meId,to:sel.to,tokenId:tk.id,value:Number(tk.value),name:tk.name,qty:sel.qty,note:$('note').value.trim().slice(0,140),at:Date.now()});closeAll();view=meId;render()}
+  catch(e){$('sendErr').textContent="Couldn't send. Check your signal and try again.";$('doSend').disabled=false}
+};
+$('feed').onclick=async e=>{const b=e.target.closest('[data-undo]');if(!b)return;b.disabled=true;b.textContent='Taking back…';try{await db.doc('tx/'+b.dataset.undo).delete()}catch(err){b.textContent="Couldn't take back"}};
+$('who').onclick=e=>{const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;lastTop=null;render()}};
+
+let alertOn=null;
+function renderCounter(){
+  $('myBal').textContent=bal(meId).toLocaleString()+' pts';
+  const list=Object.values(rewards).sort((a,b)=>a.price-b.price||a.at-b.at),mb=bal(meId);
+  $('tix').innerHTML=list.length?list.map(r=>{const own=r.by===meId,short=r.price-mb,armed=armedR===r.id;
+    return `<div class="tk"><div class="stub"><b>${Number(r.price).toLocaleString()}</b><span>POINTS</span></div><div class="bd"><h3>${esc(r.title)}</h3><div class="by">${own?'Posted by you':'From '+esc(nm(r.by))}${r.once?' · one-time':''}</div><div class="ra">${own?`<button class="lk" data-rdel="${esc(r.id)}">Remove</button>`:short>0?`<button disabled>Need ${short.toLocaleString()} more</button>`:`<button class="${armed?'arm':''}" data-claimr="${esc(r.id)}">${armed?'Tap again to spend '+Number(r.price).toLocaleString():'Claim'}</button>`}</div></div></div>`}).join(''):'<div class="empty">The counter is empty. Post a reward worth saving up for.</div>';
+}
+let armedR=null,armT=null;
+$('tix').onclick=async e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.rdel){b.disabled=true;try{await db.doc('rewards/'+b.dataset.rdel).delete()}catch(err){b.disabled=false}return}
+  const r=rewards[b.dataset.claimr];if(!r)return;
+  if(armedR!==r.id){armedR=r.id;clearTimeout(armT);armT=setTimeout(()=>{armedR=null;renderCounter()},5000);renderCounter();return}
+  armedR=null;b.disabled=true;b.textContent='Cashing in…';
+  if(bal(meId)<r.price){renderCounter();return}
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+  try{await db.doc('tx/'+id).set({kind:'spend',from:meId,to:r.by,rewardId:r.id,value:Number(r.price),name:r.title,qty:1,note:'',ack:false,at:Date.now()});
+    if(r.once)await db.doc('rewards/'+r.id).delete().catch(()=>{});
+    b.textContent='Claimed! '+nm(r.by)+' has been told'}
+  catch(err){b.disabled=false;b.textContent="Couldn't claim. Try again"}
+};
+function checkRw(){const v=Number($('rwPrice').value);$('doReward').disabled=!($('rwName').value.trim()&&Number.isInteger(v)&&v>=1&&v<=100000)}
+['rwName','rwPrice'].forEach(i=>$(i).addEventListener('input',checkRw));
+function openReward(){$('rwName').value='';$('rwPrice').value='';$('rwOnce').checked=false;$('rwErr').textContent='';checkRw();openSheet('ovReward')}
+$('doReward').onclick=async()=>{$('doReward').disabled=true;const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  try{await db.doc('rewards/'+id).set({title:$('rwName').value.trim().slice(0,60),price:Number($('rwPrice').value),once:$('rwOnce').checked,by:meId,at:Date.now()});$('ovReward').classList.remove('on')}
+  catch(e){$('rwErr').textContent="Couldn't post it. Try again.";checkRw()}};
+function checkAlerts(){
+  if(alertOn)return;const t=tx.filter(x=>x.kind==='spend'&&x.to===meId&&x.from!==meId&&!x.ack).sort((a,b)=>a.at-b.at)[0];if(!t)return;
+  alertOn=t.id;
+  $('alBody').innerHTML=`${coinSvg({id:'ticket',value:t.value,color:'#7a5cd6',icon:'ticket'},40)}<p style="font-size:18px;margin:4px 0"><b>${esc(nm(t.from))}</b> just claimed</p><h2 style="font-size:26px">${esc(t.name)}</h2><div class="num">${Number(t.value).toLocaleString()} pts spent</div><p class="hint">${ago(t.at)} · time to pay up</p>`;
+  openSheet('ovAlert');
+}
+$('alOk').onclick=async()=>{const t=tx.find(x=>x.id===alertOn);$('ovAlert').classList.remove('on');
+  if(t){const {id,...rest}=t;try{await db.doc('tx/'+id).set({...rest,ack:true})}catch(e){}}
+  alertOn=null;setTimeout(checkAlerts,300)};
+let tVal=null;
+function taskChips(){$('taskChips').innerHTML=[5,10,20,50].map(v=>`<button data-tv="${v}" aria-pressed="${tVal===v&&!$('taskVal').value}">${v} pts</button>`).join('');checkTask()}
+function taskValue(){const c=Number($('taskVal').value);return $('taskVal').value?c:tVal}
+function checkTask(){const v=taskValue();$('doTask').disabled=!($('taskName').value.trim()&&Number.isInteger(v)&&v>=1&&v<=100000)}
+function openTask(){tVal=20;$('taskName').value='';$('taskVal').value='';$('taskErr').textContent='';taskChips();openSheet('ovTask')}
+$('taskChips').onclick=e=>{const b=e.target.closest('[data-tv]');if(b){tVal=Number(b.dataset.tv);$('taskVal').value='';taskChips()}};
+$('taskVal').addEventListener('input',taskChips);$('taskName').addEventListener('input',checkTask);
+$('doTask').onclick=async()=>{
+  $('doTask').disabled=true;$('doTask').textContent='Pinning…';
+  const img='',id='t'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+  try{await db.doc('tasks/'+id).set({title:$('taskName').value.trim().slice(0,60),value:taskValue(),img,by:meId,at:Date.now(),claimedBy:null});$('ovTask').classList.remove('on')}
+  catch(e){$('taskErr').textContent="Couldn't pin it. Try again."}
+  $('doTask').textContent='Pin it to the board';checkTask();
+};
+const putTask=(t,patch)=>{const {id,...rest}=t;return db.doc('tasks/'+id).set({...rest,...patch})};
+$('pins').onclick=async e=>{
+  const b=e.target.closest('button');if(!b)return;const id=b.dataset.claim||b.dataset.unclaim||b.dataset.done||b.dataset.tdel||b.dataset.submit||b.dataset.reject,t=tasks[id];if(!t)return;
+  b.disabled=true;
+  try{
+    if(b.dataset.claim)await putTask(t,{claimedBy:meId,claimedAt:Date.now(),doneAt:null});
+    else if(b.dataset.unclaim)await putTask(t,{claimedBy:null,claimedAt:null,doneAt:null});
+    else if(b.dataset.submit)await putTask(t,{doneAt:Date.now()});
+    else if(b.dataset.reject)await putTask(t,{doneAt:null});
+    else if(b.dataset.tdel)await db.doc('tasks/'+id).delete();
+    else if(b.dataset.done){
+      const tid=Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+      await db.doc('tx/'+tid).set({from:t.by,to:t.claimedBy,tokenId:'task',value:Number(t.value),name:t.title,img:t.img||'',qty:1,note:'',at:Date.now()});
+      await db.doc('tasks/'+id).delete();
+      view=t.claimedBy;lastTop=tx.filter(x=>x.to===view)[0]?.id??'';setTab('jar');render();
+    }
+  }catch(err){b.disabled=false;b.textContent='Try again'}
+};
+
+const CFG=window.GBJ_CONFIG||{},API=String(CFG.url||'').replace(/\/+$/,''),KEY=String(CFG.key||'');
+async function rpc(fn,args){
+  const h={'Content-Type':'application/json',apikey:KEY};if(!KEY.startsWith('sb_'))h.Authorization='Bearer '+KEY;
+  const r=await fetch(API+'/rest/v1/rpc/'+fn,{method:'POST',headers:h,body:JSON.stringify(args)});
+  const t=await r.text();if(!r.ok)throw new Error(t||r.status);return t?JSON.parse(t):null}
+function makeStore(code){
+  let items={},ver=0,busy=false;const subs=[];
+  const snap=c=>({docs:Object.entries(items).filter(([k])=>k.startsWith(c+'/')).map(([k,v])=>({id:k.slice(c.length+1),data:()=>v})).sort((a,b)=>(b.data().at||0)-(a.data().at||0)),metadata:{fromCache:false}});
+  const emit=()=>subs.forEach(([c,cb])=>cb(snap(c)));
+  let ok=()=>{},bad=()=>{};
+  async function pull(){if(busy)return;busy=true;const v=ver;
+    try{const rows=await rpc('jar_get',{p_jar:code});if(v===ver){const n={};(rows||[]).forEach(r=>n[r.id]=r.data);items=n;emit()}ok()}
+    catch(e){bad(e)}finally{busy=false}}
+  return{pull,onStatus(a,b){ok=a;bad=b},raw:()=>items,
+    doc:p=>({set:async v=>{ver++;await rpc('jar_put',{p_jar:code,p_id:p,p_kind:p.split('/')[0],p_data:v});ver++;items={...items,[p]:v};emit()},
+             delete:async()=>{ver++;await rpc('jar_del',{p_jar:code,p_id:p});ver++;const n={...items};delete n[p];items=n;emit()}}),
+    collection:c=>{const q={orderBy:()=>q,limit:()=>q,onSnapshot:cb=>{subs.push([c,cb]);if(Object.keys(items).length)cb(snap(c))}};return q},
+    start(){pull();setInterval(()=>{if(!document.hidden)pull()},3000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()})}};
+}
+const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';const r=crypto.getRandomValues(new Uint8Array(6));r.forEach(x=>c+=A[x%A.length]);return c};
+const genId=()=>'u'+Array.from(crypto.getRandomValues(new Uint8Array(8)),x=>x.toString(16).padStart(2,'0')).join('');
+const saveSess=v=>{try{localStorage.setItem('gbj',JSON.stringify(v))}catch(e){}};
+const loadSess=()=>{try{return JSON.parse(localStorage.getItem('gbj')||'null')}catch(e){return null}};
+let jarCode=null,lbJar=null;
+const lbShow=id=>{['lbStart','lbName','lbCode','lbWho'].forEach(k=>$(k).hidden=k!==id);$('lbErr').textContent=''};
+document.querySelectorAll('[data-lb]').forEach(b=>b.onclick=()=>lbShow(b.dataset.lb));
+$('lbNew').onclick=()=>{lbShow('lbName');$('nameIn').focus()};
+$('lbJoin').onclick=()=>{lbShow('lbCode');$('codeIn').focus()};
+$('nameIn').oninput=()=>$('lbMake').disabled=!$('nameIn').value.trim();
+$('name2In').oninput=()=>$('lbJoinGo').disabled=!$('name2In').value.trim();
+$('codeIn').oninput=()=>{$('codeIn').value=$('codeIn').value.toUpperCase().replace(/[^A-Z0-9]/g,'');$('lbFind').disabled=$('codeIn').value.length<6};
+const lbBusy=(b,t)=>{b.disabled=true;b.dataset.t=b.textContent;b.textContent=t};
+const lbDone=b=>{b.disabled=false;b.textContent=b.dataset.t};
+$('lbMake').onclick=async()=>{const b=$('lbMake');lbBusy(b,'Making your jar…');
+  try{let code;for(let n=0;n<5;n++){code=genCode();const rows=await rpc('jar_get',{p_jar:code});if(!rows||!rows.length)break}
+    const me=genId(),name=$('nameIn').value.trim().slice(0,24);
+    await rpc('jar_put',{p_jar:code,p_id:'meta',p_kind:'meta',p_data:{created:Date.now()}});
+    await rpc('jar_put',{p_jar:code,p_id:'members/'+me,p_kind:'members',p_data:{name,joined:Date.now()}});
+    enter(code,me)}
+  catch(e){$('lbErr').textContent="Couldn't reach the server. Check your signal and try again.";lbDone(b)}};
+$('lbFind').onclick=async()=>{const b=$('lbFind'),code=$('codeIn').value;lbBusy(b,'Looking…');
+  try{const rows=await rpc('jar_get',{p_jar:code})||[];lbDone(b);
+    if(!rows.some(r=>r.id==='meta')){$('lbErr').textContent='No jar with that code. Double-check it?';return}
+    lbJar={code,rows};const ms=rows.filter(r=>r.id.startsWith('members/'));
+    $('whoList').innerHTML=ms.map(r=>`<button data-me="${esc(r.id.slice(8))}">I'm ${esc(r.data.name||'Someone')}</button>`).join('');
+    $('whoList').previousElementSibling.hidden=!ms.length;$('name2In').value='';$('lbJoinGo').disabled=true;lbShow('lbWho')}
+  catch(e){$('lbErr').textContent="Couldn't reach the server. Check your signal and try again.";lbDone(b)}};
+$('whoList').onclick=e=>{const b=e.target.closest('[data-me]');if(b)enter(lbJar.code,b.dataset.me)};
+$('lbJoinGo').onclick=async()=>{const b=$('lbJoinGo');lbBusy(b,'Joining…');const me=genId();
+  try{await rpc('jar_put',{p_jar:lbJar.code,p_id:'members/'+me,p_kind:'members',p_data:{name:$('name2In').value.trim().slice(0,24),joined:Date.now()}});enter(lbJar.code,me)}
+  catch(e){$('lbErr').textContent="Couldn't join. Try again.";lbDone(b)}};
+const inviteUrl=()=>location.origin+location.pathname+'?join='+jarCode;
+$('codeChip').onclick=()=>{$('setCode').textContent=jarCode;$('renameIn').value=(members[meId]||{}).name||'';$('shareHint').textContent='Or tell them the code. They open '+location.host+location.pathname+' and tap "I have a code".';openSheet('ovSet')};
+$('shareBtn').onclick=async()=>{const url=inviteUrl(),text='Join our Good Boy Jar! Code: '+jarCode;
+  try{if(navigator.share){await navigator.share({title:'Good Boy Jar',text,url});return}await navigator.clipboard.writeText(text+' '+url);$('shareBtn').textContent='Link copied!'}catch(e){}};
+$('renameGo').onclick=async()=>{const n=$('renameIn').value.trim().slice(0,24);if(!n)return;$('renameGo').textContent='Saving…';
+  try{await db.doc('members/'+meId).set({...(members[meId]||{joined:Date.now()}),name:n});$('renameGo').textContent='Saved!'}catch(e){$('renameGo').textContent='Try again'}};
+$('leaveBtn').onclick=()=>{saveSess(null);location.href=location.pathname};
+function enter(code,me){
+  jarCode=code;meId=me;view=me;saveSess({code,me});
+  try{history.replaceState(null,'',location.pathname+'?jar='+code+'&me='+me)}catch(e){}
+  $('lobby').classList.remove('on');$('codeChip').hidden=false;$('codeLbl').textContent=code;
+  db=makeStore(code);
+  user={profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:(members[i]||{}).name||''}]))};
+  render();
+  const tm=setTimeout(()=>status('Still connecting… check your signal.'),10000);
+  db.onStatus(()=>{clearTimeout(tm);if(/Couldn't reach/.test($('status').textContent))status('')},()=>{clearTimeout(tm);status("Can't reach your jar right now. It'll keep trying.")});
+  db.collection('members').onSnapshot(s=>{members={};s.docs.forEach(d=>members[d.id]=d.data());ready.m=1;resolveNames()});
+  db.collection('tx').onSnapshot(s=>{tx=s.docs.map(d=>({id:d.id,...d.data()})).filter(t=>t.to&&t.from&&t.value>0).map(t=>({...t,qty:Math.max(1,Number(t.qty)||1)}));resolveNames()});
+  db.collection('rewards').onSnapshot(s=>{rewards={};s.docs.forEach(d=>{const v=d.data();if(v.title&&v.price>0)rewards[d.id]={id:d.id,...v}});renderCounter()});
+  db.collection('tasks').onSnapshot(s=>{tasks={};s.docs.forEach(d=>{const v=d.data();if(v.title&&v.value>0)tasks[d.id]={id:d.id,...v}});renderBoard()});
+  db.start();
+  setInterval(()=>tx.length&&renderFeed(),60000);
+}
+(()=>{
+  if(!API||!KEY||/PASTE/.test(API+KEY)){$('lbStart').innerHTML='<p class="tag">Almost there! This site still needs its database keys in <b>config.js</b>.</p>';return}
+  const q=new URLSearchParams(location.search),jq=(q.get('jar')||'').toUpperCase(),mq=q.get('me'),join=(q.get('join')||'').toUpperCase();
+  const sv=loadSess();
+  if(jq&&mq)return enter(jq,mq);
+  if(sv&&sv.code&&sv.me&&(!join||join===sv.code))return enter(sv.code,sv.me);
+  if(join){lbShow('lbCode');$('codeIn').value=join.replace(/[^A-Z0-9]/g,'');$('lbFind').disabled=$('codeIn').value.length<6;$('lbFind').click()}
+})();
+}
+</script>
+</body>
+</html>

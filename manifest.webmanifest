@@ -1,0 +1,11 @@
+{
+  "name": "Good Boy Jar",
+  "short_name": "Good Boy Jar",
+  "display": "standalone",
+  "background_color": "#fff3ee",
+  "theme_color": "#ff4f6d",
+  "icons": [
+    { "src": "icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
